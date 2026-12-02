@@ -22,9 +22,14 @@ npm run build:demo   # bản demo tĩnh trong dist/
 
 ## Nối Supabase
 
-1. Tạo project trên Supabase.
-2. Mở SQL Editor, chạy lần lượt `supabase/migrations/001_schema.sql`, `002_functions.sql`, `003_seed_framework.sql`.
-3. Tạo `.env.local` (không commit) theo mẫu `.env.example`, điền Project URL và anon public key.
-4. Đăng nhập một lần bằng email giảng viên, rồi đặt `profiles.app_role = 'lecturer'` cho tài khoản đó.
+App dùng schema riêng `polytrack` (bảng, hàm) và `polytrack_private` (hàm phụ), nên chạy chung được với project Supabase khác mà không đụng `public`.
+
+1. Mở SQL Editor, chạy lần lượt `supabase/migrations/001_schema.sql`, `002_functions.sql`, `003_seed_framework.sql`.
+2. Project Settings → Data API → Exposed schemas: thêm `polytrack`.
+3. Authentication → URL Configuration: thêm địa chỉ app vào Redirect URLs.
+4. Tạo `.env.local` (không commit) theo mẫu `.env.example`, điền Project URL và publishable key.
+5. Đăng nhập một lần bằng email giảng viên, rồi chạy `update polytrack.profiles set app_role = 'lecturer' where email = '...';`.
+
+Tài khoản đăng nhập (auth.users) dùng chung với các app khác trong cùng project. Gói free chỉ gửi vài email đăng nhập mỗi giờ, nên cần cài SMTP riêng trước khi cho cả lớp dùng.
 
 Không bao giờ đưa service_role key vào app hoặc repo.
