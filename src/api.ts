@@ -27,7 +27,7 @@ class SupabaseApi implements Api {
     this.sb = createClient(SUPABASE_URL!, SUPABASE_KEY!)
   }
   async call<T>(fn: string, args: Record<string, unknown> = {}) {
-    const { data, error } = await this.sb.rpc(fn, args)
+    const { data, error } = await this.sb.schema('polytrack').rpc(fn, args)
     if (error) throw new Error(error.message)
     return data as T
   }

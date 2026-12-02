@@ -49,7 +49,7 @@ export async function createDemoApi(): Promise<Api> {
         const v = (args as any)[n]
         return Array.isArray(v) ? `{${v.join(',')}}` : v
       })
-      const sql = `select public.${fn}(${names.map((n, i) => `${n} => $${i + 1}`).join(', ')}) as r`
+      const sql = `select polytrack.${fn}(${names.map((n, i) => `${n} => $${i + 1}`).join(', ')}) as r`
       try {
         return await db.transaction(async (tx) => {
           await tx.query(`select set_config('request.jwt.claim.sub', $1, true)`, [persona])

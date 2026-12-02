@@ -1,5 +1,5 @@
 -- PolyTrack DATN · dữ liệu khung ASM (sinh từ DATN-khung-ASM-viec-mau.xlsx)
-insert into public.channel_roles (code, name, description, sort) values
+insert into polytrack.channel_roles (code, name, description, sort) values
   ('TN', 'Trưởng nhóm', 'Chốt đề tài, phân công, Plan 4 tháng, tổng hợp báo cáo, liên lạc GVHD, nộp ASM', 0),
   ('WEB', 'Kênh Website & SEO', 'UX/UI, audit SEO, từ khóa, nội dung web, web vệ tinh, GSC/GA', 1),
   ('FB', 'Kênh Fanpage & MXH', 'Tối ưu Fanpage, chatbot, tab cửa hàng, MXH bổ trợ', 2),
@@ -10,16 +10,16 @@ on conflict (code) do update set name = excluded.name, description = excluded.de
 do $seed$
 declare fw bigint;
 begin
-  insert into public.frameworks (name, description, total_weeks)
+  insert into polytrack.frameworks (name, description, total_weeks)
   values ('DATN Digital Marketing / E-commerce', 'Timeline 10 tuần, 3 mốc chốt ASM (tuần 2, 4, 8), bảo vệ tuần 9–10', 10)
   returning id into fw;
 
-  insert into public.phases (framework_id, code, name, start_week, end_week, gate_week, weight, deliverable, gate) values
+  insert into polytrack.phases (framework_id, code, name, start_week, end_week, gate_week, weight, deliverable, gate) values
     (fw, 'GD1', 'GĐ1 · Định hướng và Chương I', 1, 1, 2, '10%', 'Mục lục DATN + Chương I (lý thuyết, giới thiệu, logo + bộ nhận diện, lý do chọn đề tài)', 'Review Chương I, chốt điểm ASM GĐ1'),
     (fw, 'GD2', 'GĐ2 · Thị trường, khách hàng, đối thủ (Chương II) + dựng kênh', 2, 3, 4, '10%', 'Chương II (2.1 → 2.9) + các kênh chính đã tối ưu + Plan Content', 'Review Chương II tổng, chốt điểm ASM GĐ2'),
     (fw, 'GD3', 'GĐ3 · Kế hoạch và triển khai (Chương III)', 4, 7, 8, '15%', 'Chương III: Kế hoạch 1 năm + 4 tháng, tạo lập/tối ưu kênh, quảng bá tự nhiên + trả phí, đo lường đánh giá, đề xuất giải pháp', 'Review Chương III tổng, chốt điểm ASM GĐ3'),
     (fw, 'GD4', 'GĐ4 · Hoàn thiện và bảo vệ', 8, 10, 10, '', 'ASM bản hoàn thiện + slide; bảo vệ vấn đáp (tuần 9) và thuyết trình (tuần 10) offline tại trường', 'Bộ môn review điều kiện ra bảo vệ; bảo vệ');
-  insert into public.week_agendas (framework_id, week, agenda, gate_note) values
+  insert into polytrack.week_agendas (framework_id, week, agenda, gate_note) values
     (fw, 1, '- Giới thiệu làm quen
 - Chốt thời gian gặp mặt từng nhóm + cơ cấu điểm
 - Khung dự án chung + chia sẻ DA mẫu
@@ -57,7 +57,7 @@ begin
 - Hướng dẫn ôn tập vấn đáp', 'Chốt điểm ASM GĐ3 (15%)'),
     (fw, 9, 'Bảo vệ tốt nghiệp (vấn đáp), offline tại trường', ''),
     (fw, 10, 'Bảo vệ tốt nghiệp (thuyết trình, câu hỏi, phản biện), offline tại trường', '');
-  insert into public.task_templates (framework_id, code, week, phase_code, kind, role_code, title, start_day, due_day, output_hint, reviewer, guide, source) values
+  insert into polytrack.task_templates (framework_id, code, week, phase_code, kind, role_code, title, start_day, due_day, output_hint, reviewer, guide, source) values
     (fw, 'V01', 1, 'GD1', 'write', 'TN', 'Mục lục DATN (khung)', 1, 6, 'Link Google Docs (đúng mục)', 'leader', 'Lập mục lục theo khung chuẩn, gán tên người phụ trách từng mục', 'ASM mẫu · mục 0.1 · Lập mục lục theo khung chuẩn, gán tên người phụ trách từng mục'),
     (fw, 'V02', 1, 'GD1', 'write', 'NHOM', 'Viết mục 1.1.1: Cơ sở lý luận về kinh doanh trực tuyến', 1, 6, 'Link Google Docs (đúng mục)', 'leader', 'Khái niệm, phân loại, đặc điểm/lợi ích, so sánh với kinh doanh truyền thống (có bảng so sánh); trích nguồn', 'ASM mẫu · mục 1.1.1 · Khái niệm, phân loại, đặc điểm/lợi ích, so sánh với kinh doanh truyền thống (có bảng so sánh); trích nguồn'),
     (fw, 'V03', 1, 'GD1', 'write', 'NHOM', 'Viết mục 1.1.2: Cơ sở lý luận về bán lẻ trực tuyến', 1, 6, 'Link Google Docs (đúng mục)', 'leader', 'Khái niệm, các kênh bán lẻ trực tuyến, đặc điểm, vai trò; bảng so sánh bán lẻ trực tuyến và truyền thống', 'ASM mẫu · mục 1.1.2 · Khái niệm, các kênh bán lẻ trực tuyến, đặc điểm, vai trò; bảng so sánh bán lẻ trực tuyến và truyền thống'),
