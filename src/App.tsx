@@ -3,7 +3,7 @@ import { getApi, type Api } from './api'
 import { AddTaskModal, TaskModal } from './components/Task'
 import { GroupPage, RoadmapPage, useBoard } from './pages/Group'
 import { LecturerPage } from './pages/Lecturer'
-import { LoginPage, OnboardPage } from './pages/Start'
+import { AccountModalBody, LoginPage, OnboardPage } from './pages/Start'
 import { TodayPage } from './pages/Today'
 import { Modal, useToast } from './ui'
 
@@ -39,6 +39,7 @@ function Shell({ api }: { api: Api }) {
   const [addOpen, setAddOpen] = useState(false)
   const [alerts, setAlerts] = useState<any[]>([])
   const [alertOpen, setAlertOpen] = useState(false)
+  const [accountOpen, setAccountOpen] = useState(false)
   const [reloadKey, setReloadKey] = useState(0)
   const bump = useCallback(() => setReloadKey((k) => k + 1), [])
 
@@ -103,8 +104,7 @@ function Shell({ api }: { api: Api }) {
               <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.7 21a2 2 0 0 1-3.4 0" /></svg>
               {alerts.length > 0 && <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-badbg px-1 text-[10px] font-bold text-white">{alerts.length}</span>}
             </button>
-            <div className="grid h-10 w-10 place-items-center rounded-full border border-line bg-panel font-display text-sm font-semibold" title={me.profile.full_name}>{initial}</div>
-            {api.mode === 'supabase' && <button className="btn-ghost min-h-[40px] px-3 text-xs" onClick={() => api.signOut()}>Thoát</button>}
+            <button className="grid h-10 w-10 place-items-center rounded-full border border-line bg-panel font-display text-sm font-semibold hover:border-accent" title={me.profile.full_name} aria-label="Tài khoản" onClick={() => setAccountOpen(true)}>{initial}</button>
           </div>
         </div>
       </header>
@@ -153,6 +153,9 @@ function Shell({ api }: { api: Api }) {
             </li>
           ))}
         </ul>
+      </Modal>
+      <Modal open={accountOpen} onClose={() => setAccountOpen(false)}>
+        <AccountModalBody api={api} me={me} onClose={() => setAccountOpen(false)} toast={toast.show} />
       </Modal>
       {toast.node}
     </div>

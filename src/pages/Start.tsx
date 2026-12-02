@@ -1,10 +1,18 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { Api } from '../api'
 
 export function LoginPage({ api, toast }: { api: Api; toast: (m: string, e?: boolean) => void }) {
+  const [mode, setMode] = useState<'password' | 'code'>(api.signInWithPassword ? 'password' : 'code')
   const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
   const [sent, setSent] = useState(false)
   const [code, setCode] = useState('')
+  const [busy, setBusy] = useState(false)
+  const run = async (f: () => Promise<void>) => {
+    setBusy(true)
+    try { await f() } catch (e: any) { toast(e.message, true) } finally { setBusy(false) }
+  }
+  const okEmail = email.includes('@')
   return (
     <div className="mx-auto mt-16 max-w-sm px-4">
       <div className="mb-6 text-center">
@@ -12,25 +20,76 @@ export function LoginPage({ api, toast }: { api: Api; toast: (m: string, e?: boo
         <div className="mt-1 text-sm text-mute">Quản lý tiến độ Dự án tốt nghiệp · FPT Polytechnic</div>
       </div>
       <div className="card-hi p-5">
-        {!sent ? (
+        {api.signInWithPassword && !sent && (
+          <div className="mb-4 grid grid-cols-2 gap-1 rounded-xl bg-ink p-1 text-sm" role="tablist">
+            {([['password', 'Mật khẩu'], ['code', 'Mã qua email']] as const).map(([k, l]) => (
+              <button key={k} role="tab" aria-selected={mode === k} onClick={() => setMode(k)}
+                className={`min-h-[40px] rounded-lg font-semibold ${mode === k ? 'bg-panel text-fg' : 'text-mute hover:text-fg'}`}>{l}</button>
+            ))}
+          </div>
+        )}
+        {mode === 'password' ? (
+          <form onSubmit={(e) => { e.preventDefault(); run(() => api.signInWithPassword!(email.trim(), password)) }}>
+            <label className="label" htmlFor="lg-email">Email</label>
+            <input id="lg-email" className="input mb-3" type="email" autoComplete="username" placeholder="ban@fpt.edu.vn" value={email} onChange={(e) => setEmail(e.target.value)} />
+            <label className="label" htmlFor="lg-pw">Mật khẩu</label>
+            <input id="lg-pw" className="input mb-3" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+            <button type="submit" className="btn-primary w-full" disabled={busy || !okEmail || password.length < 6}>Đăng nhập</button>
+            <p className="mt-3 text-xs leading-relaxed text-mute">Lần đầu vào hoặc quên mật khẩu: chọn <button type="button" className="font-semibold text-accent" onClick={() => setMode('code')}>Mã qua email</button>, vào app rồi bấm vào ảnh đại diện để đặt mật khẩu.</p>
+          </form>
+        ) : !sent ? (
           <>
-            <label className="label">Email</label>
-            <input className="input mb-3" type="email" placeholder="ban@fpt.edu.vn" value={email} onChange={(e) => setEmail(e.target.value)} />
-            <button className="btn-primary w-full" disabled={!email.includes('@')} onClick={async () => {
-              try { await api.signInWithEmail!(email.trim()); setSent(true) } catch (e: any) { toast(e.message, true) }
-            }}>Gửi mã đăng nhập</button>
+            <label className="label" htmlFor="lg-email2">Email</label>
+            <input id="lg-email2" className="input mb-3" type="email" placeholder="ban@fpt.edu.vn" value={email} onChange={(e) => setEmail(e.target.value)} />
+            <button className="btn-primary w-full" disabled={busy || !okEmail} onClick={() => run(async () => { await api.signInWithEmail!(email.trim()); setSent(true) })}>Gửi mã đăng nhập</button>
           </>
         ) : (
           <>
             <p className="mb-3 text-sm text-mute">Đã gửi email tới <b>{email}</b>. Bấm link trong email, hoặc nhập mã 6 số:</p>
-            <input className="input mb-3 text-center font-mono text-lg tracking-widest" maxLength={6} value={code} onChange={(e) => setCode(e.target.value)} />
-            <button className="btn-primary w-full" disabled={code.length < 6} onClick={async () => {
-              try { await api.verifyOtp!(email.trim(), code.trim()) } catch (e: any) { toast(e.message, true) }
-            }}>Đăng nhập</button>
+            <input className="input mb-3 text-center font-mono text-lg tracking-widest" inputMode="numeric" maxLength={6} aria-label="Mã 6 số" value={code} onChange={(e) => setCode(e.target.value)} />
+            <button className="btn-primary w-full" disabled={busy || code.length < 6} onClick={() => run(() => api.verifyOtp!(email.trim(), code.trim()))}>Đăng nhập</button>
             <button className="mt-2 w-full text-sm text-mute" onClick={() => setSent(false)}>Đổi email</button>
           </>
         )}
       </div>
+    </div>
+  )
+}
+
+export function AccountModalBody({ api, me, onClose, toast }: { api: Api; me: any; onClose: () => void; toast: (m: string, e?: boolean) => void }) {
+  const [email, setEmail] = useState<string | null>(null)
+  const [pw, setPw] = useState('')
+  const [pw2, setPw2] = useState('')
+  const [busy, setBusy] = useState(false)
+  useEffect(() => { api.currentEmail?.().then(setEmail) }, [])
+  const role = { student: 'Sinh viên', lecturer: 'Giảng viên', admin: 'Quản trị' }[me.profile.app_role as string] || me.profile.app_role
+  const err = pw && pw.length < 8 ? 'Tối thiểu 8 ký tự' : pw2 && pw !== pw2 ? 'Hai lần nhập chưa khớp' : ''
+  return (
+    <div>
+      <div className="mb-4 flex items-center justify-between">
+        <h3 className="h-title text-xl">Tài khoản</h3>
+        <button onClick={onClose} className="grid h-10 w-10 place-items-center rounded-xl text-2xl text-mute hover:bg-panel hover:text-fg" aria-label="Đóng">×</button>
+      </div>
+      <div className="mb-5 rounded-xl bg-panel px-4 py-3 text-sm">
+        <div className="font-semibold">{me.profile.full_name || 'Chưa có tên'}</div>
+        <div className="text-mute">{email || me.profile.email} · {role}</div>
+      </div>
+      {api.setPassword && (
+        <form className="mb-5" onSubmit={async (e) => {
+          e.preventDefault(); setBusy(true)
+          try { await api.setPassword!(pw); toast('Đã đặt mật khẩu. Lần sau đăng nhập bằng email + mật khẩu.'); setPw(''); setPw2('') } catch (e: any) { toast(e.message, true) } finally { setBusy(false) }
+        }}>
+          <div className="mb-2 font-semibold">Đặt / đổi mật khẩu</div>
+          <input type="text" autoComplete="username" value={email || ''} readOnly hidden />
+          <label className="label" htmlFor="ac-pw">Mật khẩu mới</label>
+          <input id="ac-pw" className="input mb-3" type="password" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} />
+          <label className="label" htmlFor="ac-pw2">Nhập lại</label>
+          <input id="ac-pw2" className="input mb-2" type="password" autoComplete="new-password" value={pw2} onChange={(e) => setPw2(e.target.value)} />
+          <p className="mb-3 min-h-[1.25rem] text-xs text-bad">{err}</p>
+          <button type="submit" className="btn-primary w-full" disabled={busy || !!err || pw.length < 8 || pw !== pw2}>Lưu mật khẩu</button>
+        </form>
+      )}
+      <button className="btn-ghost w-full" onClick={() => api.signOut()}>Đăng xuất</button>
     </div>
   )
 }

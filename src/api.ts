@@ -10,6 +10,9 @@ export interface Api {
   currentUserId(): Promise<string | null>
   signInWithEmail?(email: string): Promise<void>
   verifyOtp?(email: string, token: string): Promise<void>
+  signInWithPassword?(email: string, password: string): Promise<void>
+  setPassword?(password: string): Promise<void>
+  currentEmail?(): Promise<string | null>
   signOut(): Promise<void>
   onAuthChange(cb: () => void): () => void
   personas?(): Persona[]
@@ -42,6 +45,18 @@ class SupabaseApi implements Api {
   async verifyOtp(email: string, token: string) {
     const { error } = await this.sb.auth.verifyOtp({ email, token, type: 'email' })
     if (error) throw new Error(error.message)
+  }
+  async signInWithPassword(email: string, password: string) {
+    const { error } = await this.sb.auth.signInWithPassword({ email, password })
+    if (error) throw new Error(error.message === 'Invalid login credentials' ? 'Sai email hoặc mật khẩu. Chưa đặt mật khẩu thì đăng nhập bằng mã qua email trước.' : error.message)
+  }
+  async setPassword(password: string) {
+    const { error } = await this.sb.auth.updateUser({ password })
+    if (error) throw new Error(error.message)
+  }
+  async currentEmail() {
+    const { data } = await this.sb.auth.getSession()
+    return data.session?.user.email ?? null
   }
   async signOut() { await this.sb.auth.signOut() }
   onAuthChange(cb: () => void) {
