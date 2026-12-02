@@ -12,6 +12,7 @@ export interface Api {
   verifyOtp?(email: string, token: string): Promise<void>
   signInWithPassword?(email: string, password: string): Promise<void>
   setPassword?(password: string): Promise<void>
+  signInWithGoogle?(): Promise<void>
   currentEmail?(): Promise<string | null>
   signOut(): Promise<void>
   onAuthChange(cb: () => void): () => void
@@ -49,6 +50,10 @@ class SupabaseApi implements Api {
   async signInWithPassword(email: string, password: string) {
     const { error } = await this.sb.auth.signInWithPassword({ email, password })
     if (error) throw new Error(error.message === 'Invalid login credentials' ? 'Sai email hoặc mật khẩu. Chưa đặt mật khẩu thì đăng nhập bằng mã qua email trước.' : error.message)
+  }
+  async signInWithGoogle() {
+    const { error } = await this.sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.href.split('#')[0].split('?')[0] } })
+    if (error) throw new Error(/not enabled|Unsupported provider/i.test(error.message) ? 'Đăng nhập Google chưa được bật trên máy chủ.' : error.message)
   }
   async setPassword(password: string) {
     const { error } = await this.sb.auth.updateUser({ password })
